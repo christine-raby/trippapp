@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NZ Trip" />
+  <meta name="description" content="New Zealand Road Trip Planner" />
+
+  <!-- API Keys — replaced by Netlify environment at build time -->
+  <meta name="gmaps-key" content="REPLACE_GOOGLE_MAPS_KEY" />
+  <meta name="supabase-url" content="REPLACE_SUPABASE_URL" />
+  <meta name="supabase-anon" content="REPLACE_SUPABASE_ANON_KEY" />
+  <meta name="anthropic-key" content="REPLACE_ANTHROPIC_API_KEY" />
+
+  <title>NZ Road Trip</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/x-icon" href="/icons/favicon.ico" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+
+  <link rel="stylesheet" href="/css/main.css" />
+  <link rel="stylesheet" href="/css/map.css" />
+  <link rel="stylesheet" href="/css/panels.css" />
+  <link rel="stylesheet" href="/css/mobile.css" />
+</head>
+<body>
+
+  <!-- Offline Banner -->
+  <div id="offline-banner" class="offline-banner hidden">
+    <span class="offline-icon">⚡</span>
+    You are offline — showing cached data
+  </div>
+
+  <!-- Map Container -->
+  <div id="map"></div>
+
+  <!-- Floating Action Buttons -->
+  <div class="fab-container">
+    <button class="fab fab-primary" id="btn-layers" title="Layers" aria-label="Open layers panel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5"/>
+        <path d="M2 12l10 5 10-5"/>
+      </svg>
+    </button>
+    <button class="fab fab-secondary" id="btn-distance" title="Distance Tool" aria-label="Open distance tool">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="5" cy="12" r="2"/>
+        <circle cx="19" cy="12" r="2"/>
+        <line x1="7" y1="12" x2="17" y2="12"/>
+        <path d="M14 9l3 3-3 3"/>
+      </svg>
+    </button>
+    <button class="fab fab-secondary" id="btn-import" title="Import KML" aria-label="Import KML file">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </button>
+    <button class="fab fab-secondary" id="btn-locate" title="My Location" aria-label="Go to my location">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Long-press "Add Pin" quick menu -->
+  <div id="add-pin-menu" class="context-menu hidden">
+    <div class="context-menu-header">
+      <span id="add-pin-coords"></span>
+      <button class="btn-close" id="add-pin-close" aria-label="Close">✕</button>
+    </div>
+    <div class="category-grid" id="category-picker">
+      <!-- Populated by js/pins.js -->
+    </div>
+    <div class="add-pin-name-row">
+      <input type="text" id="add-pin-name" placeholder="Pin name (optional)" autocomplete="off" />
+      <button class="btn-confirm" id="add-pin-confirm">Add Pin</button>
+    </div>
+  </div>
+
+  <!-- Pin Context Menu (long-press on existing pin) -->
+  <div id="pin-context-menu" class="context-menu hidden">
+    <button class="context-item" id="ctx-move">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+      Move to layer
+    </button>
+    <button class="context-item" id="ctx-duplicate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      Duplicate to layer
+    </button>
+    <button class="context-item danger" id="ctx-delete">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+      Delete pin
+    </button>
+    <button class="context-item" id="ctx-cancel">Cancel</button>
+  </div>
+
+  <!-- Layer picker (shared modal for move/duplicate) -->
+  <div id="layer-picker-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="layer-picker-title">Select a layer</h3>
+        <button class="btn-close" id="layer-picker-close">✕</button>
+      </div>
+      <ul id="layer-picker-list" class="layer-pick-list"></ul>
+    </div>
+  </div>
+
+  <!-- DRAWER: Layers -->
+  <div id="drawer-layers" class="drawer hidden" role="dialog" aria-label="Layers panel">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <h2>Layers</h2>
+      <button class="btn-close" data-drawer-close="drawer-layers" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <ul id="layer-list" class="layer-list"></ul>
+      <div class="layer-actions">
+        <button class="btn-outline" id="btn-add-layer">+ New layer</button>
+        <button class="btn-ai" id="btn-ai-layer">✨ Generate a layer with AI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: Pin Detail -->
+  <div id="drawer-pin-detail" class="drawer hidden" role="dialog" aria-label="Pin details">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <div class="pin-detail-title-row">
+        <span id="pin-detail-icon" class="pin-category-icon"></span>
+        <h2 id="pin-detail-name">Pin Name</h2>
+      </div>
+      <button class="btn-close" data-drawer-close="drawer-pin-detail" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="pin-detail-meta">
+        <div class="meta-item" id="pin-detail-address-row">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="pin-detail-address">Fetching address…</span>
+        </div>
+        <div class="meta-item" id="pin-detail-phone-row">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          <span id="pin-detail-phone">—</span>
+        </div>
+        <div class="meta-item" id="pin-detail-distance-row">
+          <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          <span id="pin-detail-distance">—</span>
+        </div>
+      </div>
+
+      <div class="pin-detail-layers">
+        <span class="meta-label">In layers:</span>
+        <div id="pin-detail-layer-tags" class="layer-tags"></div>
+      </div>
+
+      <div class="pin-detail-notes">
+        <label for="pin-notes" class="meta-label">Notes</label>
+        <textarea id="pin-notes" placeholder="Add notes…" rows="4"></textarea>
+        <button class="btn-save" id="btn-save-notes">Save notes</button>
+      </div>
+
+      <div class="pin-detail-actions">
+        <button class="btn-navigate" id="btn-navigate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          Navigate
+        </button>
+        <button class="btn-distance-from-here" id="btn-add-to-distance">Add to distance tool</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: Distance Tool -->
+  <div id="drawer-distance" class="drawer hidden" role="dialog" aria-label="Distance tool">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <h2>Distance Tool</h2>
+      <button class="btn-close" data-drawer-close="drawer-distance" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <p class="drawer-hint">Tap pins on the map to select them, then calculate driving distances.</p>
+      <div class="distance-mode-toggle">
+        <label class="toggle-label">
+          <input type="checkbox" id="distance-mode-toggle" />
+          <span class="toggle-track">
+            <span class="toggle-thumb"></span>
+          </span>
+          Select mode active
+        </label>
+      </div>
+      <div id="distance-selected-pins" class="distance-pin-list"></div>
+      <div class="distance-actions">
+        <button class="btn-primary" id="btn-calculate-distance">Calculate Distances</button>
+        <button class="btn-outline" id="btn-clear-selection">Clear selection</button>
+      </div>
+      <div id="distance-results" class="distance-results hidden"></div>
+    </div>
+  </div>
+
+  <!-- DRAWER: Import KML -->
+  <div id="drawer-import" class="drawer hidden" role="dialog" aria-label="Import KML">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <h2>Import KML</h2>
+      <button class="btn-close" data-drawer-close="drawer-import" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <p class="drawer-hint">Upload a KML file exported from Google My Maps. Each placemark becomes a pin in a new layer.</p>
+      <label class="file-drop-zone" for="kml-file-input" id="kml-drop-zone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span id="kml-drop-label">Tap to choose a KML file</span>
+        <input type="file" id="kml-file-input" accept=".kml,.kmz" hidden />
+      </label>
+      <div id="import-progress" class="import-progress hidden">
+        <div class="progress-bar"><div id="import-progress-bar" class="progress-fill"></div></div>
+        <span id="import-status-text">Importing…</span>
+      </div>
+      <div id="import-result" class="import-result hidden"></div>
+    </div>
+  </div>
+
+  <!-- DRAWER: AI Layer Generator -->
+  <div id="drawer-ai" class="drawer hidden" role="dialog" aria-label="AI layer generator">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+      <h2>✨ Generate Layer with AI</h2>
+      <button class="btn-close" data-drawer-close="drawer-ai" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <p class="drawer-hint">Describe what places you want. Claude will find them and add them as a new layer.</p>
+      <div class="ai-examples">
+        <span class="example-chip" data-example="All petrol stations between Queenstown and Dunedin">Petrol stations QT → Dunedin</span>
+        <span class="example-chip" data-example="Great cafes in Christchurch city centre">Cafes in Christchurch</span>
+        <span class="example-chip" data-example="Scenic lookout points on the South Island west coast">West Coast lookouts</span>
+        <span class="example-chip" data-example="Free camping spots near Wanaka">Free camping near Wanaka</span>
+      </div>
+      <textarea id="ai-prompt" rows="3" placeholder="e.g. all petrol stations between Queenstown and Dunedin"></textarea>
+      <button class="btn-primary" id="btn-generate-ai">Generate Layer</button>
+      <div id="ai-loading" class="ai-loading hidden">
+        <div class="spinner"></div>
+        <span>Claude is thinking…</span>
+      </div>
+      <div id="ai-result" class="ai-result hidden"></div>
+    </div>
+  </div>
+
+  <!-- Backdrop -->
+  <div id="backdrop" class="backdrop hidden"></div>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+  <!-- App modules -->
+  <script src="/js/config.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/offline.js"></script>
+  <script src="/js/database.js"></script>
+  <script src="/js/layers.js"></script>
+  <script src="/js/pins.js"></script>
+  <script src="/js/distance.js"></script>
+  <script src="/js/import.js"></script>
+  <script src="/js/ai.js"></script>
+  <script src="/js/app.js"></script>
+
+  <!-- Google Maps (loaded last; callback starts the app) -->
+  <script>
+    window.initMap = function() { window.App.onMapsReady(); };
+  </script>
+  <script id="gmaps-script" defer></script>
+</body>
+</html>

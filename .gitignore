@@ -1,0 +1,19 @@
+# Environment — never commit real keys
+.env
+.env.*
+*.env
+
+# Netlify build backup
+index.html.bak
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Node (if ever added)
+node_modules/

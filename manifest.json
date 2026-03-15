@@ -1,0 +1,37 @@
+{
+  "name": "NZ Road Trip",
+  "short_name": "NZ Trip",
+  "description": "New Zealand Road Trip Planner & Navigator",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "lang": "en-NZ",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "categories": ["travel", "navigation"],
+  "shortcuts": [
+    {
+      "name": "Open Layers",
+      "short_name": "Layers",
+      "description": "View all map layers",
+      "url": "/?open=layers",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+/* ============================================================
+   mobile.css — Mobile-first responsive overrides
+   Pixel phone ~360–412px wide, also works on desktop
+   ============================================================ */
+
+/* ── Safe area insets (notch / home bar) ────────────────────── */
+.fab-container {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  bottom: calc(var(--space-xl) + env(safe-area-inset-bottom, 0));
+}
+
+.drawer {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.context-menu {
+  padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom, 0));
+}
+
+/* ── Small screens (phones) ─────────────────────────────────── */
+@media (max-width: 480px) {
+  :root {
+    --font-size-md: 15px;
+  }
+
+  .drawer-body {
+    padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom, 0));
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-xs);
+  }
+
+  .category-chip {
+    font-size: 9px;
+    padding: var(--space-xs) 2px;
+  }
+
+  .category-chip .cat-emoji {
+    font-size: 20px;
+  }
+
+  .fab-primary {
+    width: 56px;
+    height: 56px;
+  }
+
+  .fab-secondary {
+    width: 46px;
+    height: 46px;
+  }
+
+  .distance-actions {
+    flex-direction: column;
+  }
+}
+
+/* ── Medium screens (tablets, desktop) ──────────────────────── */
+@media (min-width: 768px) {
+  .drawer {
+    max-width: 480px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100%);
+    border-radius: var(--radius-lg);
+    bottom: var(--space-xl);
+    border: 1px solid var(--color-border);
+  }
+
+  .drawer.open {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .context-menu {
+    max-width: 480px;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: var(--space-xl);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+  }
+
+  #add-pin-menu {
+    max-width: 480px;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: var(--space-xl);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border);
+  }
+
+  .fab-container {
+    right: var(--space-xl);
+    bottom: var(--space-xl);
+  }
+
+  .modal {
+    align-items: center;
+  }
+
+  .toast-container {
+    bottom: 40px;
+  }
+}
+
+/* ── Large desktop ───────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .fab-container {
+    right: 32px;
+    bottom: 32px;
+  }
+}
+
+/* ── Landscape mobile ────────────────────────────────────────── */
+@media (max-height: 500px) and (orientation: landscape) {
+  .drawer {
+    max-height: 90dvh;
+  }
+
+  .drawer-body {
+    padding: var(--space-sm) var(--space-md);
+    gap: var(--space-sm);
+  }
+
+  .fab-container {
+    flex-direction: row;
+    bottom: var(--space-md);
+    right: var(--space-md);
+    gap: var(--space-xs);
+  }
+
+  .fab-primary { order: 0; }
+}
+
+/* ── High contrast / accessibility ──────────────────────────── */
+@media (prefers-contrast: high) {
+  :root {
+    --color-border: #64748b;
+    --color-text-muted: #cbd5e1;
+  }
+}
+
+/* ── Reduced motion ──────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .drawer,
+  .context-menu,
+  .modal-content,
+  .toast,
+  .backdrop,
+  .offline-banner,
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ── Touch feedback helper ───────────────────────────────────── */
+@media (hover: none) and (pointer: coarse) {
+  /* Bigger tap targets on touch devices */
+  .layer-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .context-item {
+    min-height: 52px;
+  }
+
+  .example-chip {
+    padding: 8px 14px;
+  }
+}
+
+/* ── PWA standalone mode ─────────────────────────────────────── */
+@media (display-mode: standalone) {
+  /* Extra top padding when no browser chrome */
+  .offline-banner {
+    padding-top: calc(var(--space-sm) + env(safe-area-inset-top, 0));
+  }
+}
